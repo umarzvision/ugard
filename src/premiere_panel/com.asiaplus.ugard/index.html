@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>uGard</title>
+<style>
+  :root{
+    --bg:#0d0d10; --card:#16161a; --card2:#1d1d22; --line:#26262d; --line2:#1f1f25; --field:#0f0f13;
+    --text:#ececef; --mute:#8b8b95; --dim:#5d5d66; --acc:#F25C19; --acc2:#ff7a3d; --yel:#FED800; --ok:#4cd08a; --err:#ff5a52;
+    --mono:"SF Mono","JetBrains Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font:12.5px/1.45 -apple-system,"SF Pro Text","Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{padding:12px 12px 20px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;max-width:520px;margin:0 auto}
+  button{font-family:inherit}
+  .hide{display:none!important}
+
+  /* шапка */
+  .top{display:flex;align-items:center;gap:10px}
+  .icon{width:34px;height:34px;flex:none}
+  .brand b{display:block;font-size:19px;font-weight:700;letter-spacing:-.4px;line-height:1.05}
+  .brand{min-width:0}
+  .brand span{color:var(--acc);font-size:11px;font-weight:600;letter-spacing:.2px;white-space:nowrap}
+  .chip{font:11px var(--mono);color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:3px 9px;
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%;margin-left:auto}
+
+  /* карточки */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+  .ttl{font-size:10.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.9px;margin:0 0 8px;
+       display:flex;justify-content:space-between;align-items:center}
+  .ttl>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ttl em{font-style:normal;text-transform:none;letter-spacing:0;font-weight:500;color:var(--dim)}
+  .hint{color:var(--mute);font-size:11.5px}
+  .warn{color:var(--yel)} .ok{color:var(--ok)} .err{color:var(--err)}
+
+  /* клип */
+  .empty{display:flex;gap:12px;align-items:center}
+  .empty svg{flex:none;opacity:.9}
+  .empty b{display:block;font-size:13.5px;margin-bottom:2px}
+  .cname{font-size:14px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+  .tag{font:11px var(--mono);background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:#c9c9d1}
+  .tag.y{color:var(--yel);border-color:#4a4320}
+  .list{margin:6px 0 0;padding:0;list-style:none;max-height:92px;overflow:auto}
+  .list li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid var(--line2);font-size:12px}
+  .list li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .list li span:last-child{font-family:var(--mono);color:var(--mute);flex:none}
+
+  /* скорость */
+  .speeds{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .sp{background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:8px 2px;cursor:pointer;
+      font:600 13px var(--mono);text-align:center;transition:.12s}
+  .sp small{display:block;font:500 10px -apple-system,"Segoe UI",sans-serif;color:var(--mute);margin-bottom:1px}
+  .sp:hover{border-color:#3a3a44}
+  .sp.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  .sp.on small{color:#ffe2d4}
+  .sp.wide{grid-column:span 2}
+  .sp.custom{display:flex;align-items:center;justify-content:center;gap:2px;padding:4px}
+  .sp.custom input{width:46px;background:transparent;border:0;color:inherit;font:600 13px var(--mono);text-align:right;outline:none;padding:4px 0}
+  .sp.custom input::placeholder{color:var(--dim)}
+
+  /* наглядная схема кадров */
+  .viz{margin-top:11px;padding-top:10px;border-top:1px solid var(--line2)}
+  .strip{display:flex;gap:3px;margin:2px 0 7px}
+  .fr{flex:1;height:22px;border-radius:4px;position:relative}
+  .fr.r{background:var(--acc)}
+  .fr.a{background:repeating-linear-gradient(135deg,#3a3315 0 4px,#2b2610 4px 8px);border:1px solid #6a5a12}
+  .legend{display:flex;gap:12px;font-size:11px;color:var(--mute);flex-wrap:wrap}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .legend .r{background:var(--acc)} .legend .a{background:#3a3315;border:1px solid #6a5a12}
+  .bars{display:grid;grid-template-columns:auto 1fr auto;gap:5px 8px;align-items:center;margin-top:9px;font-size:11.5px}
+  .bar{height:7px;border-radius:4px;background:var(--line)}
+  .bar i{display:block;height:100%;border-radius:4px;background:#6b6b75}
+  .bar.n i{background:linear-gradient(90deg,var(--acc),var(--yel))}
+  .bars .v{font-family:var(--mono);color:var(--text);text-align:right}
+  .verdict{margin-top:9px;font-size:12px}
+
+  /* качество */
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+  .seg button{background:transparent;border:0;color:var(--mute);padding:7px 4px;border-radius:7px;font-size:12.5px;font-weight:600;cursor:pointer}
+  .seg button small{display:block;font-size:10px;font-weight:500;opacity:.8}
+  .seg button:hover{color:var(--text)}
+  .seg button.on{background:var(--card2);color:var(--text);box-shadow:inset 0 0 0 1px #34343d}
+  .seg button.on b{color:var(--yel)}
+  .qhint{margin-top:7px}
+
+  /* переключатели */
+  .opt{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:7px 0;border-top:1px solid var(--line2);cursor:pointer}
+  .opt:first-of-type{border-top:0;padding-top:0}
+  .opt .h{grid-column:1/2;color:var(--mute);font-size:11px;line-height:1.35}
+  .opt .sw{grid-row:1/3;grid-column:2}
+  .sw{position:relative;width:34px;height:19px;flex:none;display:inline-block}
+  .sw input{opacity:0;width:0;height:0;position:absolute}
+  .sw span{position:absolute;inset:0;background:#2a2a31;border-radius:999px;transition:.15s;cursor:pointer}
+  .sw span:before{content:"";position:absolute;left:3px;top:3px;width:13px;height:13px;border-radius:50%;background:#9a9aa3;transition:.15s}
+  .sw input:checked+span{background:var(--yel)}
+  .sw input:checked+span:before{transform:translateX(15px);background:#111}
+  details>summary{cursor:pointer;list-style:none;font-weight:600;display:flex;align-items:center;gap:6px;outline:none;padding:7px 0 0;border-top:1px solid var(--line2)}
+  details>summary::-webkit-details-marker{display:none}
+  details>summary:before{content:"›";color:var(--acc);font-size:16px;line-height:1;transition:.15s}
+  details[open]>summary:before{transform:rotate(90deg)}
+  .f{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;padding:6px 0}
+  select,input[type=text]{background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:5px 8px;font:12px inherit;font-family:inherit;outline:none;min-width:0}
+  select:focus,input:focus{border-color:var(--acc)}
+  .path{font:11px var(--mono);color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left}
+
+  /* кнопки */
+  .btn{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:12px;cursor:pointer}
+  .btn:hover{border-color:#3a3a44}
+  .btn:disabled{opacity:.45;cursor:default}
+  .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .go{width:100%;background:var(--acc);border:0;color:#fff;border-radius:12px;padding:13px;font-size:14.5px;font-weight:700;cursor:pointer;
+      display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 6px 20px -10px var(--acc)}
+  .go:hover{background:var(--acc2)}
+  .go:disabled{opacity:.4;cursor:default;box-shadow:none}
+  .go small{font-weight:500;opacity:.85}
+
+  /* прогресс */
+  .prog .pb{height:8px;background:var(--field);border:1px solid var(--line);border-radius:5px;overflow:hidden;margin:8px 0 7px}
+  .prog .pb i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--yel));transition:width .3s}
+  .prog .pb.wait i{width:30%!important;animation:slide 1.2s infinite ease-in-out}
+  @keyframes slide{0%{margin-left:-30%}100%{margin-left:100%}}
+  .kv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+  .kv div{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+  .kv b{display:block;font:700 15px var(--mono);color:var(--text)}
+  .kv span{color:var(--mute);font-size:10.5px}
+  .resh{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:650}
+  .resh .dot{width:20px;height:20px;border-radius:50%;background:var(--ok);color:#0b2416;display:grid;place-items:center;font-size:12px;font-weight:900}
+  .log{background:#0a0a0d;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:11px/1.5 var(--mono);color:#a9a9b3;
+       max-height:160px;overflow:auto;white-space:pre-wrap;margin-top:8px}
+  .foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <svg class="icon" viewBox="0 0 64 64" aria-hidden="true">
+      <rect x="2" y="2" width="60" height="60" rx="14" fill="#16161a" stroke="#c96a2e" stroke-width="2.5"/>
+      <rect x="11" y="12" width="7" height="7" rx="1.5" fill="none" stroke="#e8e8ee" stroke-width="2"/>
+      <path d="M17 17l5 6 1.6-3.4L27 18z" fill="#e8e8ee"/>
+      <rect x="27" y="13" width="26" height="3" rx="1.5" fill="#8b8b95"/>
+      <rect x="11" y="26" width="42" height="18" rx="3" fill="#2b3442"/>
+      <rect x="11" y="46" width="42" height="7" rx="2" fill="#3a4250"/>
+      <circle cx="48" cy="49.5" r="4.5" fill="#F5A623"/>
+    </svg>
+    <div class="brand"><b>uGard</b><span>Замедление без рывков</span></div>
+    <span class="chip" id="seq">—</span>
+  </div>
+
+  <!-- клип -->
+  <div class="card" id="clipCard">
+    <div class="empty" id="empty">
+      <svg width="40" height="40" viewBox="0 0 40 40"><rect x="1" y="9" width="38" height="22" rx="5" fill="none" stroke="#3a3a44" stroke-width="2" stroke-dasharray="4 3"/><rect x="8" y="15" width="16" height="10" rx="2" fill="#F25C19" opacity=".85"/><path d="M26 22l6 7 1.8-3.8 4-1.6z" fill="#ececef"/></svg>
+      <div><b>Выделите клип на таймлайне</b><span class="hint">Можно сразу несколько. Если скорость уже стоит (Ctrl+R / ⌘R) — uGard сделает её плавной.</span></div>
+    </div>
+    <div id="clipInfo" class="hide"></div>
+  </div>
+
+  <!-- скорость -->
+  <div class="card" id="speedCard">
+    <div class="ttl">Скорость <em id="speedNote"></em></div>
+    <div class="speeds" id="speeds">
+      <button class="sp wide" data-s="clip"><small>Как в клипе</small><span id="clipSp">—</span></button>
+      <button class="sp" data-s="0.5"><small>в 2 раза</small>50%</button>
+      <button class="sp" data-s="0.25"><small>в 4 раза</small>25%</button>
+      <button class="sp" data-s="0.2"><small>в 5 раз</small>20%</button>
+      <button class="sp" data-s="0.125"><small>в 8 раз</small>12,5%</button>
+      <button class="sp" data-s="0.1"><small>в 10 раз</small>10%</button>
+      <label class="sp custom" data-s="custom" title="Своя скорость, %"><input id="customSp" inputmode="decimal" placeholder="свой">%</label>
+    </div>
+    <div class="viz hide" id="viz">
+      <div class="strip" id="strip"></div>
+      <div class="legend"><span><i class="r"></i>настоящий кадр</span><span><i class="a"></i>дорисует uGard</span></div>
+      <div class="bars">
+        <span class="hint">Снято</span><div class="bar"><i id="barA"></i></div><span class="v" id="durA">—</span>
+        <span class="hint">Станет</span><div class="bar n"><i id="barB"></i></div><span class="v" id="durB">—</span>
+      </div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+  </div>
+
+  <!-- качество -->
+  <div class="card">
+    <div class="ttl">Качество</div>
+    <div class="seg" id="quality">
+      <button data-q="fast"><b>Быстро</b><small>черновик</small></button>
+      <button data-q="balance"><b>Баланс</b><small>для всего</small></button>
+      <button data-q="max"><b>Максимум</b><small>крупные планы</small></button>
+    </div>
+    <div class="hint qhint" id="qhint"></div>
+  </div>
+
+  <!-- настройки -->
+  <div class="card">
+    <label class="opt"><span>Защита от склеек</span><span class="sw"><input type="checkbox" id="o_scene"><span></span></span>
+      <span class="h">Склейка или вспышка внутри клипа не превратится в «кашу» из двух кадров</span></label>
+    <label class="opt"><span>Чинить пропущенные кадры</span><span class="sw"><input type="checkbox" id="o_dedupe"><span></span></span>
+      <span class="h">Повторы кадров (часто у телефонов) заменяются настоящими промежуточными — без подёргиваний</span></label>
+    <label class="opt"><span>Быстрое движение</span><span class="sw"><input type="checkbox" id="o_fast"><span></span></span>
+      <span class="h">Спорт, танцы, резкая панорама. Точнее на больших сдвигах, чуть медленнее. Для 4K включается само</span></label>
+    <label class="opt"><span>Выключить оригинал</span><span class="sw"><input type="checkbox" id="o_disable"><span></span></span>
+      <span class="h">Результат ляжет на дорожку выше, оригинал останется под ним выключенным</span></label>
+    <details id="more">
+      <summary>Дополнительно</summary>
+      <div class="f"><span>Формат</span><select id="o_codec">
+        <option value="prores_hq">ProRes 422 HQ — 10 бит, как исходник</option>
+        <option value="prores_4444">ProRes 4444 — максимум цвета</option></select></div>
+      <div class="f"><span>Видеокарта</span><select id="o_gpu"><option value="auto">Автоматически</option></select></div>
+      <div class="f"><span>Папка</span><div class="path" id="dirTxt">рядом с проектом → «uGard»</div></div>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn" id="dirReset" title="Вернуть папку рядом с проектом">Рядом с проектом</button>
+        <button class="btn" id="dirPick">Выбрать…</button>
+        <button class="btn" id="dirOpen">Открыть</button>
+      </div>
+    </details>
+  </div>
+
+  <button class="go" id="go" disabled>
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+    <span id="goTxt">Замедлить плавно</span> <small id="goSub"></small>
+  </button>
+
+  <!-- прогресс -->
+  <div class="card prog hide" id="prog">
+    <div class="ttl"><span id="pTtl">Готовлю…</span><em id="pPct"></em></div>
+    <div class="pb wait" id="pb"><i id="pbar"></i></div>
+    <div class="row" style="justify-content:space-between"><span class="hint" id="pFrames">Читаю исходник…</span><span class="hint" id="pEta"></span></div>
+    <div class="kv">
+      <div><b id="pReal">0</b><span>настоящих</span></div>
+      <div><b id="pAi" style="color:var(--yel)">0</b><span>дорисовано</span></div>
+      <div><b id="pFps">—</b><span>кадров/с</span></div>
+    </div>
+    <div class="row" style="margin-top:9px;justify-content:flex-end"><button class="btn" id="cancel">Отменить</button></div>
+  </div>
+
+  <!-- результат -->
+  <div class="card hide" id="res"></div>
+
+  <!-- журнал и обновления -->
+  <div class="card">
+    <div class="foot">
+      <span class="hint">uGard <b id="ver">—</b> <span id="updState"></span></span>
+      <div class="row"><button class="btn" id="logBtn">Журнал</button><button class="btn" id="updCheck">Обновления</button></div>
+    </div>
+    <div class="hide" id="updBox" style="margin-top:9px">
+      <div id="updNotes" class="hint" style="white-space:pre-wrap"></div>
+      <button class="go" id="updGo" style="margin-top:8px;padding:10px;font-size:13px">⬇ Обновить до <span id="updVer"></span></button>
+    </div>
+    <label class="row hide" id="updAutoRow" style="margin-top:8px;gap:8px;cursor:pointer">
+      <span class="sw"><input type="checkbox" id="updAuto"><span></span></span>
+      <span class="hint">Проверять обновления автоматически</span>
+    </label>
+    <div class="log hide" id="log"></div>
+  </div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/updater.js"></script>
+<script src="js/mock.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var R = window.uGardCore;
+  var cep = window.__adobe_cep__;
+  var mock = !cep && window.uGardMock;           // просмотр панели в обычном браузере
+
+  function log(m) { var el = $("#log"); el.textContent += new Date().toTimeString().slice(0, 8) + "  " + m + "\n"; el.scrollTop = 1e9; }
+  function showLog() { $("#log").classList.remove("hide"); $("#updAutoRow").classList.remove("hide"); }
+  function num(x, d) { return Number(x).toFixed(d == null ? 1 : d).replace(".", ","); }
+  function fpsTxt(f) { return (Math.abs(f - Math.round(f)) < 0.01 ? String(Math.round(f)) : num(f, 2)) + " к/с"; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  // ---------------------------------------------------------------- связь с Premiere
+  var core, req = null, sysPath = function () { return ""; };
+  if (mock) {
+    core = mock.core(log);
+  } else {
+    if (!cep) { document.body.innerHTML = "<p style='padding:20px'>uGard работает внутри Premiere Pro.</p>"; return; }
+    sysPath = function (type) {
+      var p = decodeURI(cep.getSystemPath(type));
+      return navigator.platform.indexOf("Win") >= 0 ? p.replace("file:///", "") : p.replace("file://", "");
+    };
+    var evalES = function (code) { return new Promise(function (res) { cep.evalScript(code, res); }); };
+    req = window.cep_node ? window.cep_node.require : (typeof require !== "undefined" ? require : null);
+    if (!req) { log("Нужен CEP с Node.js"); showLog(); return; }
+    try { core = R.makeCore({ evalES: evalES, req: req, extDir: sysPath("extension"), log: log, storage: localStorage }); }
+    catch (e) { log("Ошибка запуска: " + e.message); showLog(); return; }
+    // свежий host.jsx после обновления подхватываем без перезапуска Premiere
+    try { evalES("$.evalFile(" + JSON.stringify(sysPath("extension") + "/jsx/host.jsx") + ")"); } catch (e) {}
+  }
+
+  // ---------------------------------------------------------------- настройки
+  var DEF = { speed: "auto", custom: "", quality: "balance", scene: true, dedupe: true, fastMotion: false,
+              disable: true, codec: "prores_hq", gpu: "auto", outDir: "" };
+  var opt = {};
+  try { opt = JSON.parse(localStorage.getItem("ugard_opts") || "{}"); } catch (e) {}
+  for (var k in DEF) if (!(k in opt)) opt[k] = DEF[k];
+  function save() { try { localStorage.setItem("ugard_opts", JSON.stringify(opt)); } catch (e) {} }
+
+  var QH = {
+    fast: "Самая быстрая модель. Для черновика и проверки — на сложном движении возможны мелкие артефакты.",
+    balance: "Новая модель RIFE 4.26 — чисто на лицах, руках и тексте. Подходит почти всегда.",
+    max: "Тяжёлая модель: точнее на волосах, листве, мелких деталях. Примерно в 2–3 раза дольше."
+  };
+  $$("#quality button").forEach(function (b) {
+    b.onclick = function () { opt.quality = b.dataset.q; save(); paintQuality(); };
+  });
+  function paintQuality() {
+    $$("#quality button").forEach(function (b) { b.classList.toggle("on", b.dataset.q === opt.quality); });
+    $("#qhint").textContent = QH[opt.quality];
+  }
+  [["#o_scene", "scene"], ["#o_dedupe", "dedupe"], ["#o_fast", "fastMotion"], ["#o_disable", "disable"]].forEach(function (p) {
+    $(p[0]).checked = !!opt[p[1]];
+    $(p[0]).onchange = function () { opt[p[1]] = this.checked; save(); };
+  });
+  $("#o_codec").value = opt.codec;
+  $("#o_codec").onchange = function () { opt.codec = this.value; save(); };
+  $("#o_gpu").onchange = function () { opt.gpu = this.value; save(); };
+  $("#more").addEventListener("toggle", function () { if (this.open) loadGpus(); });
+  function loadGpus() {
+    if (loadGpus.done) return; loadGpus.done = true;
+    core.gpus().then(function (g) {
+      var sel = $("#o_gpu");
+      (g.gpus || []).forEach(function (x) {
+        var o = document.createElement("option"); o.value = x.id; o.textContent = x.name + (x.id === g.best ? " ★" : ""); sel.appendChild(o);
+      });
+      var o = document.createElement("option"); o.value = "-1"; o.textContent = "Процессор (очень медленно)"; sel.appendChild(o);
+      sel.value = String(opt.gpu);
+      if (!g.gpus || !g.gpus.length) log("⚠ Видеокарта с Vulkan не найдена — обновите драйвер видеокарты. Пока uGard будет считать на процессоре.");
+    }, function (e) { loadGpus.done = false; log("Видеокарты: " + e.message); });
+  }
+  function paintDir() {
+    $("#dirTxt").textContent = opt.outDir || "рядом с проектом → «uGard»";
+    $("#dirTxt").title = opt.outDir || "";
+    $("#dirReset").classList.toggle("hide", !opt.outDir);
+  }
+  $("#dirReset").onclick = function () { opt.outDir = ""; save(); paintDir(); };
+  $("#dirPick").onclick = function () {
+    if (!window.cep || !cep.fs || !cep.fs.showOpenDialogEx) return log("Выбор папки недоступен в этой версии Premiere");
+    var r = cep.fs.showOpenDialogEx(false, true, "Куда сохранять результаты uGard", opt.outDir || "");
+    if (r && r.data && r.data[0]) { opt.outDir = r.data[0]; save(); paintDir(); }
+  };
+  $("#dirOpen").onclick = function () {
+    try { core.openDir(core.outDir(sel && sel.project, opt.outDir)); } catch (e) { log("✖ " + e.message); showLog(); }
+  };
+
+  // ---------------------------------------------------------------- скорость
+  $$("#speeds .sp").forEach(function (b) {
+    if (b.dataset.s === "custom") return;
+    b.onclick = function () { opt.speed = b.dataset.s === "clip" ? "clip" : b.dataset.s; save(); paint(); };
+  });
+  var cin = $("#customSp");
+  cin.value = opt.custom || "";
+  cin.onfocus = function () { if (cin.value) { opt.speed = "custom"; save(); paint(); } };
+  cin.oninput = function () {
+    cin.value = cin.value.replace(/[^\d.,]/g, "");
+    opt.custom = cin.value; opt.speed = "custom"; save(); paint();
+  };
+
+  // Какая скорость выбрана: null = как в клипе
+  function chosen() {
+    if (opt.speed === "custom") {
+      var v = parseFloat(String(opt.custom).replace(",", "."));
+      return v > 0 && v <= 100 ? v / 100 : NaN;
+    }
+    if (opt.speed === "clip") return null;
+    if (opt.speed === "auto") return clipsSlowed() ? null : 0.5;
+    return Number(opt.speed);
+  }
+  function clipsSlowed() { return sel && sel.clips.length && sel.clips.every(function (c) { return c.speed < 0.999 || c.reversed; }); }
+
+  // ---------------------------------------------------------------- выделение
+  var sel = null, sig = "", infos = {}, busy = false;
+
+  function poll() {
+    if (busy || document.hidden) return;
+    core.selection().then(function (s) {
+      var g = JSON.stringify(s);
+      if (g === sig) return;
+      sig = g; sel = s;
+      (s.clips || []).forEach(function (c) {
+        if (infos[c.media] === undefined) {
+          infos[c.media] = null;
+          core.probe(c.media).then(function (i) { infos[c.media] = i; paint(); },
+            function (e) { infos[c.media] = { error: e.message }; paint(); });
+        }
+      });
+      paint();
+    }, function (e) { $("#seq").textContent = "нет связи"; log("Premiere: " + e.message); });
+  }
+
+  function paint() {
+    var s = sel, clips = s && s.clips || [];
+    $("#seq").textContent = s && s.seq ? s.seq.name + " · " + fpsTxt(R.TICKS / Number(s.seq.frameTicks)) : "нет секвенции";
+    $("#empty").classList.toggle("hide", clips.length > 0);
+    $("#clipInfo").classList.toggle("hide", !clips.length);
+    var skipped = (s && s.skipped || []).map(function (x) { return "<div class='hint warn' style='margin-top:5px'>Пропущу: " + esc(x) + "</div>"; }).join("");
+    if (!clips.length && skipped) { $("#empty").classList.add("hide"); $("#clipInfo").classList.remove("hide"); $("#clipInfo").innerHTML = skipped; }
+
+    // «как в клипе»
+    var sps = clips.map(function (c) { return c.speed; });
+    var same = sps.length && sps.every(function (v) { return Math.abs(v - sps[0]) < 1e-6; });
+    $("#clipSp").textContent = !sps.length ? "—" : same ? R.pct(sps[0]) : "разная";
+    var ch = chosen();
+    var active = opt.speed === "auto" ? (ch === null ? "clip" : "0.5") : opt.speed;
+    $$("#speeds .sp").forEach(function (b) { b.classList.toggle("on", b.dataset.s === active); });
+
+    if (clips.length) {
+      var seqT = s.seq.frameTicks, first = clips[0], inf = infos[first.media];
+      if (clips.length === 1) {
+        var tags = [];
+        if (inf && inf.error) tags.push("<span class='tag warn'>" + esc(inf.error) + "</span>");
+        else if (inf) {
+          tags.push("<span class='tag'>" + fpsTxt(inf.fps_float) + "</span>");
+          tags.push("<span class='tag'>" + inf.width + "×" + inf.height + "</span>");
+          tags.push("<span class='tag'>" + inf.bits + " бит</span>");
+          if (first.interpFps > 0 && Math.abs(first.interpFps - inf.fps_float) > 0.01) tags.push("<span class='tag y'>интерпретирован как " + fpsTxt(first.interpFps) + "</span>");
+          if (inf.vfr) tags.push("<span class='tag y'>переменная частота</span>");
+        } else tags.push("<span class='tag'>читаю файл…</span>");
+        if (first.speed < 0.999 || first.speed > 1.001) tags.push("<span class='tag y'>в клипе " + R.pct(first.speed) + "</span>");
+        if (first.reversed) tags.push("<span class='tag y'>назад</span>");
+        $("#clipInfo").innerHTML = "<div class='cname' title='" + esc(first.media) + "'>" + esc(first.name) + "</div>" +
+          "<div class='tags'>" + tags.join("") + "</div>" + skipped;
+      } else {
+        $("#clipInfo").innerHTML = "<div class='cname'>Выделено клипов: " + clips.length + "</div><ul class='list'>" +
+          clips.map(function (c) {
+            var i = infos[c.media];
+            return "<li><span>" + esc(c.name) + "</span><span>" + (i && i.fps_float ? fpsTxt(i.fps_float) : "…") + " · " + R.pct(c.speed) + "</span></li>";
+          }).join("") + "</ul>" + skipped;
+      }
+    }
+    paintViz(clips, ch);
+    paintGo(clips, ch);
+  }
+
+  function paintViz(clips, ch) {
+    var viz = $("#viz");
+    if (!clips.length || (ch !== null && isNaN(ch))) {
+      viz.classList.add("hide");
+      $("#speedNote").textContent = ch !== null && isNaN(ch) ? "впишите от 1 до 100" : "";
+      return;
+    }
+    var c = clips[0], inf = infos[c.media];
+    if (!inf || inf.error) { viz.classList.add("hide"); return; }
+    viz.classList.remove("hide");
+    var e = R.estimate(c, inf, sel.seq.frameTicks, ch);
+    var lifeSec = (Number(c.outT) - Number(c.inT)) / R.TICKS * e.srcFps / (inf.fps_float || e.srcFps);   // секунды жизни
+    var slower = e.seconds / lifeSec;
+    $("#speedNote").textContent = Math.abs(slower - 1) < 0.01 ? "как в жизни" : "×" + num(slower, Math.abs(slower - Math.round(slower)) < 0.05 ? 0 : 1) + " медленнее жизни";
+    // полоска из 16 выходных кадров
+    var x0 = Number(c.inT) / R.TICKS * e.srcFps, html = "";
+    for (var j = 0; j < 16; j++) {
+      var x = x0 + j * e.step, isReal = Math.abs(x - Math.round(x)) < 1e-4;
+      html += "<div class='fr " + (isReal ? "r" : "a") + "' title='кадр " + (j + 1) + (isReal ? ": настоящий" : ": дорисованный") + "'></div>";
+    }
+    $("#strip").innerHTML = html;
+    var a = lifeSec, b = e.seconds;
+    var mx = Math.max(a, b);
+    $("#barA").style.width = (a / mx * 100) + "%"; $("#barB").style.width = (b / mx * 100) + "%";
+    $("#durA").textContent = num(a) + " с"; $("#durB").textContent = num(b) + " с";
+    var v;
+    if (e.realShare > 0.999) v = "<span class='ok'>✓ Все кадры настоящие — исходник снят с запасом. uGard перенесёт их без потерь, дорисовывать нечего.</span>";
+    else if (e.aiShare > 0.85) v = "Настоящих кадров " + Math.round(e.realShare * 100) + "%, остальные дорисует нейросеть. <span class='warn'>Сильное замедление — на быстром движении проверьте результат.</span>";
+    else v = "Настоящих кадров " + Math.round(e.realShare * 100) + "%, дорисует " + Math.round(e.aiShare * 100) + "%.";
+    if (clips.length > 1) v += " <span class='hint'>(по первому клипу)</span>";
+    $("#verdict").innerHTML = v;
+  }
+
+  function paintGo(clips, ch) {
+    var ok = clips.length > 0 && !(ch !== null && isNaN(ch)) && !busy && core.installed();
+    $("#go").disabled = !ok;
+    $("#goSub").textContent = clips.length > 1 ? "· " + clips.length + " клипа" : "";
+  }
+
+  // ---------------------------------------------------------------- рендер
+  var stopAll = false;
+  $("#go").onclick = function () {
+    if (!sel || !sel.clips.length || busy) return;
+    var ch = chosen();
+    var jobs = sel.clips.slice(), seq = sel.seq, project = sel.project;
+    busy = true; stopAll = false; paintGo([], null);
+    $("#res").classList.add("hide");
+    $("#prog").classList.remove("hide");
+    var o = { target: ch, quality: opt.quality, codec: opt.codec, scene: opt.scene, dedupe: opt.dedupe,
+              fastMotion: opt.fastMotion, disable: opt.disable, gpu: opt.gpu, outDir: opt.outDir };
+    var done = [], failed = [], t0 = Date.now();
+    var chain = Promise.resolve();
+    jobs.forEach(function (clip, i) {
+      chain = chain.then(function () {
+        if (stopAll) return;
+        $("#pTtl").textContent = (jobs.length > 1 ? "Клип " + (i + 1) + " из " + jobs.length + " · " : "") + clip.name;
+        setProg(null);
+        log("▶ " + clip.name + " — " + (ch ? R.pct(ch) : "как в клипе (" + R.pct(clip.speed) + ")"));
+        return core.render(clip, seq, project, o, setProg).then(function (r) {
+          log("✓ Записан " + r.out.split(/[\\/]/).pop() + " — " + r.frames + " кадров за " + R.fmtTime(r.seconds));
+          return core.place(clip, seq, r, o).then(function (p) {
+            r.place = p; done.push(r);
+            log("  Положен на V" + p.track + (p.addedTrack ? " (добавил дорожку)" : "") + (o.disable ? ", оригинал выключен" : ""));
+            if (p.animated) log("  ⚠ У оригинала анимировано «Движение»/«Непрозрачность» (" + p.animated + ") — ключи не перенесены, скопируйте вручную");
+          }, function (e) { r.placeErr = e.message; done.push(r); log("⚠ Файл готов, но не положен на таймлайн: " + e.message); });
+        }, function (e) {
+          if (e.message === "Отменено") { stopAll = true; log("■ Отменено"); return; }
+          failed.push({ clip: clip, error: e.message }); log("✖ " + clip.name + ": " + e.message); showLog();
+        });
+      });
+    });
+    chain.then(function () {
+      busy = false;
+      $("#prog").classList.add("hide");
+      showResult(done, failed, (Date.now() - t0) / 1000);
+      sig = ""; poll();
+    });
+  };
+  $("#cancel").onclick = function () { stopAll = true; core.cancel(); $("#pFrames").textContent = "Останавливаю…"; };
+
+  function setProg(p) {
+    var pb = $("#pb");
+    if (!p) { pb.classList.add("wait"); $("#pbar").style.width = "0"; $("#pFrames").textContent = "Читаю исходник, запускаю нейросеть…";
+      $("#pEta").textContent = ""; $("#pPct").textContent = ""; $("#pReal").textContent = "0"; $("#pAi").textContent = "0"; $("#pFps").textContent = "—"; return; }
+    pb.classList.remove("wait");
+    var f = p.total ? p.done / p.total : 0;
+    $("#pbar").style.width = (f * 100).toFixed(1) + "%";
+    $("#pPct").textContent = Math.floor(f * 100) + "%";
+    $("#pFrames").textContent = "Кадр " + p.done + " из " + p.total;
+    $("#pEta").textContent = p.eta != null ? "осталось " + R.fmtTime(p.eta) : "";
+    $("#pReal").textContent = p.real; $("#pAi").textContent = p.ai;
+    $("#pFps").textContent = p.fps != null ? num(p.fps) : "—";
+  }
+
+  function showResult(done, failed, secs) {
+    var el = $("#res");
+    if (!done.length && !failed.length) { el.classList.add("hide"); return; }
+    var frames = 0, ai = 0, cuts = 0, dups = 0;
+    done.forEach(function (r) { frames += r.frames; ai += r.ai; cuts += r.cut; dups += r.dup; });
+    var h = "";
+    if (done.length) {
+      var last = done[done.length - 1];
+      h += "<div class='resh'><span class='dot'>✓</span>Готово" + (done.length > 1 ? " · клипов: " + done.length : "") + "</div>";
+      h += "<div class='hint' style='margin-top:4px'>" + (last.place ? "Результат на дорожке V" + last.place.track + " над оригиналом. Отменить — Ctrl+Z / ⌘Z." : "Файл лежит в папке uGard — перетащите его на таймлайн.") + "</div>";
+      h += "<div class='kv'><div><b>" + frames + "</b><span>кадров</span></div><div><b style='color:var(--yel)'>" + ai +
+           "</b><span>дорисовано</span></div><div><b>" + R.fmtTime(secs) + "</b><span>заняло</span></div></div>";
+      var extra = [];
+      if (cuts) extra.push("склеек защищено: " + cuts);
+      if (dups) extra.push("пропущенных кадров восстановлено: " + dups);
+      if (extra.length) h += "<div class='hint' style='margin-top:7px'>" + extra.join(" · ") + "</div>";
+      h += "<div class='row' style='margin-top:9px;justify-content:flex-end'><button class='btn' id='reveal'>Показать файл</button></div>";
+    }
+    if (failed.length) h += "<div class='err' style='margin-top:8px'>Не получилось: " + failed.map(function (f) { return esc(f.clip.name) + " — " + esc(f.error); }).join("<br>") + "</div>";
+    el.innerHTML = h; el.classList.remove("hide");
+    var rb = $("#reveal");
+    if (rb) rb.onclick = function () { core.reveal(done[done.length - 1].out); };
+  }
+
+  // ---------------------------------------------------------------- журнал и обновления
+  $("#logBtn").onclick = function () { $("#log").classList.toggle("hide"); $("#updAutoRow").classList.toggle("hide"); };
+  var upd = null, updInfo = null;
+  if (!mock && core.cfg.toolDir && window.uGardUpdater)
+    upd = uGardUpdater.makeUpdater({ req: req, toolDir: core.cfg.toolDir, extDir: sysPath("extension"), python: core.cfg.python, log: log });
+  $("#ver").textContent = upd ? upd.localVersion() : (mock ? "1.0.0" : "—");
+  function showUpd(info, quiet) {
+    updInfo = info;
+    if (info.available) {
+      $("#updState").textContent = "· есть " + info.latest; $("#updState").style.color = "var(--yel)";
+      $("#updVer").textContent = info.latest; $("#updNotes").textContent = (info.manifest.notes || "").trim();
+      $("#updBox").classList.remove("hide");
+    } else {
+      $("#updState").textContent = "· последняя"; $("#updState").style.color = ""; $("#updBox").classList.add("hide");
+      if (!quiet) log("У вас последняя версия uGard (" + info.current + ").");
+    }
+  }
+  function checkUpd(quiet) {
+    if (!upd || !upd.manifestUrl()) { if (!quiet) { log("✖ Обновления не настроены — переустановите uGard."); showLog(); } return; }
+    $("#updCheck").disabled = true;
+    upd.check().then(function (i) { try { localStorage.setItem("ugard_upd_last", String(Date.now())); } catch (e) {} showUpd(i, quiet); },
+      function (e) { if (!quiet) { log("✖ " + e.message); showLog(); } })
+      .then(function () { $("#updCheck").disabled = false; });
+  }
+  $("#updCheck").onclick = function () { checkUpd(false); };
+  $("#updGo").onclick = function () {
+    if (!updInfo) return;
+    $("#updGo").disabled = true; showLog();
+    upd.apply(updInfo).then(function () { log("Перезагружаю панель…"); setTimeout(function () { location.reload(); }, 1500); },
+      function (e) { log("✖ Обновление не удалось: " + e.message); $("#updGo").disabled = false; });
+  };
+  var autoOn = true;
+  try { autoOn = localStorage.getItem("ugard_upd_auto") !== "0"; } catch (e) {}
+  $("#updAuto").checked = autoOn;
+  $("#updAuto").onchange = function () { try { localStorage.setItem("ugard_upd_auto", this.checked ? "1" : "0"); } catch (e) {} };
+  try { if (autoOn && Date.now() - +(localStorage.getItem("ugard_upd_last") || 0) > 6 * 3600 * 1000) setTimeout(function () { checkUpd(true); }, 4000); } catch (e) {}
+
+  // ---------------------------------------------------------------- старт
+  paintQuality(); paintDir(); paint();
+  if (!core.installed()) { log("⚠ Программа uGard не найдена — запустите установщик и перезапустите Premiere."); showLog(); }
+  else log("uGard готов." + (core.cfg.python ? " Python: " + core.cfg.python : ""));
+  poll(); setInterval(poll, 1200);
+  if (window.uGardMock && mock) mock.attach && mock.attach({ setProg: setProg });
+})();
+</script>
+</body>
+</html>
