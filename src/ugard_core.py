@@ -25,7 +25,7 @@ from fractions import Fraction
 
 import numpy as np
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 TICKS = 254016000000            # тики Premiere в секунде
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0

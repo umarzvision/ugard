@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """Сборка релиза uGard.
 
-    python3 release/build_release.py [--base https://ustokhona.github.io/ugard] [--notes "что нового"]
+    python3 release/build_release.py [--base https://umarzvision.github.io/ugard] [--notes "что нового"]
 
-Делает в папке dist/ (её содержимое кладётся в папку ugard/ сайта ustokhona.github.io):
+Делает в папке dist/ (её содержимое кладётся в папку ugard/ сайта umarzvision.github.io):
     latest.json                         ← его читает кнопка «Проверить обновления»
     uGard_Setup.exe                   ← установщик последней версии (постоянная ссылка)
     releases/uGard_Setup_<v>.exe
@@ -133,7 +133,7 @@ def sha256(p: str) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="https://ustokhona.github.io/ugard", help="адрес папки с релизами")
+    ap.add_argument("--base", default="https://umarzvision.github.io/ugard", help="адрес папки с релизами")
     ap.add_argument("--notes", default="")
     ap.add_argument("--out", default=os.path.join(os.path.dirname(ROOT), "dist"))
     ap.add_argument("--no-exe", action="store_true")

@@ -11,7 +11,7 @@ SetCompressor /SOLID lzma
   !define VERSION "0.0.0"
 !endif
 !define APPNAME "uGard"
-!define PUBLISHER "Азия-Плюс — видеостудия"
+!define PUBLISHER "uMarz · Азия-Плюс"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\uGard"
 
 Name "${APPNAME} ${VERSION}"
@@ -19,7 +19,7 @@ OutFile "${OUTFILE}"
 InstallDir "$LOCALAPPDATA\Programs\uGard"
 InstallDirRegKey HKCU "Software\uGard" "InstallDir"
 RequestExecutionLevel user
-BrandingText "uGard ${VERSION} · Азия-Плюс"
+BrandingText "uGard ${VERSION} · uMarz"
 ShowInstDetails show
 ShowUninstDetails show
 
@@ -29,7 +29,7 @@ VIAddVersionKey /LANG=1049 "FileDescription" "uGard — плавное заме�
 VIAddVersionKey /LANG=1049 "FileVersion" "${VERSION}"
 VIAddVersionKey /LANG=1049 "ProductVersion" "${VERSION}"
 VIAddVersionKey /LANG=1049 "CompanyName" "${PUBLISHER}"
-VIAddVersionKey /LANG=1049 "LegalCopyright" "Азия-Плюс"
+VIAddVersionKey /LANG=1049 "LegalCopyright" "uMarz · Азия-Плюс"
 
 !define MUI_ICON "ugard.ico"
 !define MUI_UNICON "ugard.ico"

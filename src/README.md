@@ -38,7 +38,7 @@ uGard дорисовывает недостающие кадры при заме
 ## Обновления
 Внизу панели — «Обновления». Панель сама проверяет обновления при открытии (не чаще раза в 6 часов, можно
 выключить в «Журнал»). Релиз: поднять `version.json`, выполнить
-`python3 release/build_release.py --notes "что нового"` и положить содержимое `dist/` в папку `ugard/` сайта ustokhona.github.io.
+`python3 release/build_release.py --notes "что нового"` и положить содержимое `dist/` в папку `ugard/` сайта umarzvision.github.io.
 
 ## Устройство
 - `ugard_core.py` — движок: ffmpeg → RIFE (ncnn/Vulkan) → ProRes, без временных картинок на диске.
